@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ToneTrace · Find the effects behind a guitar or bass tone</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◉</span>
+      <div>
+        <h1>ToneTrace</h1>
+        <p>Listen to a song, get a suggested pedalboard, then shape it yourself.</p>
+      </div>
+    </div>
+    <div class="seg" id="instrument" role="radiogroup" aria-label="Instrument">
+      <button data-v="guitar" class="on" role="radio" aria-checked="true">Guitar</button>
+      <button data-v="bass" role="radio" aria-checked="false">Bass</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="row">
+      <!-- 1. Reference -->
+      <section class="panel" id="ref-panel">
+        <h2><span class="step">1</span> Reference song</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="ref-file" accept="audio/*" hidden>
+          <span class="drop-main" id="ref-name">Drop an audio file here or <u>browse</u></span>
+          <span class="drop-sub">MP3, WAV, FLAC, M4A. Stays on this computer (stem separation runs on the local server).</span>
+        </label>
+        <div class="stems" id="stems">
+          <div class="row-inline">
+            <button id="separate" disabled title="Split the selected section into guitar and bass stems with Demucs (htdemucs_6s), running on this computer">Separate stems (AI)</button>
+            <label class="check small"><input type="checkbox" id="sep-whole"> Whole song</label>
+            <span class="spacer"></span>
+            <div class="seg small" id="stem-view" role="radiogroup" aria-label="Reference to use" hidden>
+              <button data-v="mix" class="on" role="radio" aria-checked="true">Full mix</button>
+              <button data-v="guitar" role="radio" aria-checked="false">Guitar stem</button>
+              <button data-v="bass" role="radio" aria-checked="false">Bass stem</button>
+            </div>
+          </div>
+          <div id="sep-status" class="status small" role="status"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="isolated"> The file is an isolated guitar/bass stem
+          <span class="hint" title="Full mixes are band-filtered to focus on the instrument. Separating stems gives much cleaner readings.">?</span></label>
+        <div class="wave-wrap">
+          <canvas id="wave" height="90" aria-label="Waveform. Drag to select the part to analyse."></canvas>
+          <div class="wave-empty" id="wave-empty">Waveform appears here. Drag across it to pick the section with the tone you want (a solo, a riff...).</div>
+        </div>
+        <div class="row-inline">
+          <span id="region-label" class="muted">No section selected</span>
+          <span class="spacer"></span>
+          <button id="analyze" class="primary" disabled>Analyse tone</button>
+        </div>
+        <div id="analyze-status" class="status" role="status"></div>
+      </section>
+
+      <!-- 2. Suggestions -->
+      <section class="panel" id="suggest-panel">
+        <h2><span class="step">2</span> Suggested effects</h2>
+        <div id="meters" class="meters"></div>
+        <ul id="suggestions" class="suggestions">
+          <li class="placeholder">Analyse a reference to get a suggested signal chain, with the reason behind each pick. You can also start from a preset below.</li>
+        </ul>
+        <div class="row-inline">
+          <span class="muted small">Heuristic analysis: treat this as a starting point and trust your ears.</span>
+          <span class="spacer"></span>
+          <button id="apply" class="primary" disabled>Load selected onto board</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. Board -->
+    <section class="panel" id="board-panel">
+      <div class="panel-head">
+        <h2><span class="step">3</span> Your pedalboard</h2>
+        <div class="toolbar">
+          <button id="rig-btn" class="rig-btn" title="Choose the gear you own so suggestions use it">My rig: <b id="rig-label">Classic gear</b></button>
+          <div class="menu">
+            <button id="add-btn">+ Add pedal</button>
+            <div class="menu-list" id="add-menu" hidden></div>
+          </div>
+          <select id="preset" aria-label="Load preset"><option value="">Presets…</option></select>
+          <button id="undo" title="Undo last board change" disabled>Undo</button>
+          <button id="clear">Clear</button>
+          <button id="export">Export</button>
+          <label class="btn">Import<input type="file" id="import" accept="application/json" hidden></label>
+          <button id="share">Copy share link</button>
+        </div>
+      </div>
+      <div class="board" id="board">
+        <div class="jack">IN</div>
+        <div class="pedals" id="pedals"></div>
+        <div class="jack">OUT</div>
+      </div>
+      <p class="muted small">Pick a different model from the name on each pedal: the sound is carried over to its knobs. Drag knobs up/down (Shift for fine control), scroll to nudge, double-click to reset. Drag a pedal's name to reorder it. Click the footswitch to bypass.</p>
+    </section>
+
+    <!-- 4. Compare -->
+    <section class="panel" id="compare-panel">
+      <div class="panel-head">
+        <h2><span class="step">4</span> Compare with the reference</h2>
+        <div class="toolbar">
+          <button id="match-eq" disabled title="Adjusts the EQ pedal so your spectrum lines up with the reference">Match EQ</button>
+          <button id="refine" disabled title="Tries small changes to drive, tone, amp, EQ and compressor knobs and keeps whatever sounds closer">Auto-refine knobs</button>
+        </div>
+      </div>
+      <div class="compare">
+        <div class="score-box">
+          <div class="score" id="score">–</div>
+          <div class="score-label">Tone match</div>
+          <dl class="score-detail" id="score-detail"></dl>
+        </div>
+        <div class="spectrum-wrap">
+          <canvas id="spectrum" height="200" aria-label="Spectrum of the reference compared with your tone"></canvas>
+          <div class="legend"><span class="sw ref"></span>Reference <span class="sw mine"></span>Your tone</div>
+        </div>
+      </div>
+      <div id="match-status" class="status" role="status"></div>
+    </section>
+  </main>
+
+  <!-- My rig dialog -->
+  <dialog id="rig-dialog" class="rig-dialog" aria-labelledby="rig-title">
+    <form method="dialog">
+      <h2 id="rig-title">My rig</h2>
+      <p class="muted small">Suggestions and presets are built from the gear you choose here.</p>
+      <div class="seg" id="rig-mode" role="radiogroup" aria-label="Gear source">
+        <button type="button" data-v="iconic" role="radio">Classic gear</button>
+        <button type="button" data-v="pedals" role="radio">My pedals &amp; amps</button>
+        <button type="button" data-v="device" role="radio">Multi-effects unit</button>
+      </div>
+      <div id="rig-iconic" class="rig-pane"><p>Suggestions use well-known pedals and amps (Tube Screamer, Big Muff, Twin Reverb, SVT…). Switch any pedal's model from its name.</p></div>
+      <div id="rig-pedals" class="rig-pane">
+        <div class="row-inline"><input type="search" id="rig-search" placeholder="Filter by brand, model or type…" aria-label="Filter gear"><span class="muted small" id="rig-count"></span></div>
+        <div id="rig-list" class="rig-list"></div>
+      </div>
+      <div id="rig-device" class="rig-pane">
+        <label class="field">Unit <select id="rig-device-sel"></select></label>
+        <p class="muted small" id="rig-device-note"></p>
+        <div id="rig-device-blocks" class="rig-blocks"></div>
+      </div>
+      <label class="check" id="rig-strict-wrap"><input type="checkbox" id="rig-strict"> Only use gear I own (skip effects I don't have)</label>
+      <div class="row-inline"><span class="spacer"></span><button value="cancel">Cancel</button><button id="rig-save" value="save" class="primary">Use this rig</button></div>
+    </form>
+  </dialog>
+
+  <!-- Transport -->
+  <footer class="transport">
+    <button id="play" class="play" aria-label="Play">▶</button>
+    <div class="seg" id="ab" role="radiogroup" aria-label="Listen to">
+      <button data-v="A" role="radio" aria-checked="false" title="Shortcut: A">A · Original</button>
+      <button data-v="B" class="on" role="radio" aria-checked="true" title="Shortcut: B">B · Your tone</button>
+    </div>
+    <label class="field">Source for B
+      <select id="source"></select>
+    </label>
+    <input type="file" id="di-file" accept="audio/*" hidden>
+    <label class="check small"><input type="checkbox" id="levelmatch" checked> Level-match A/B</label>
+    <label class="check small"><input type="checkbox" id="focus" checked> Focus band on A</label>
+    <span class="spacer"></span>
+    <label class="field vol">Volume <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"></label>
+    <canvas id="meter" width="120" height="10" aria-hidden="true"></canvas>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

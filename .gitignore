@@ -1,0 +1,20 @@
+# Local tool settings (machine-specific paths)
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Audio used for testing
+*.wav
+*.mp3
+*.flac
+*.m4a
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
